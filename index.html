@@ -1,0 +1,40 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="description" content="在浏览器内生成普通话配音，提供四款声音、语速调整和 WAV 下载。文稿和声音留在本机。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light"><title>声笺 · 普通话配音</title>
+<link rel="stylesheet" href="main.css"></head><body>
+<svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="wave" viewBox="0 0 24 24"><path d="M2 10v4m5-9v14M12 2v20m5-15v10m5-7v4"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="M4 4v7h7M4 11a8 8 0 1 1 2 7"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+<symbol id="note" viewBox="0 0 24 24"><path d="M4 4h16v11l-5 5H4zM9 9h6m-6 4h3m3 7v-5h5"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4l12 8-12 8z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+</defs></svg>
+<main>
+<header><div class="brand"><span><svg><use href="#wave"/></svg></span>声笺</div><span class="tag">普通话配音</span><div class="right"><i id="lamp"></i><span id="state">按需加载</span></div></header>
+<div class="work">
+<section class="editor">
+<div class="row"><h2><svg><use href="#note"/></svg>配音文稿</h2><button id="clear">清空</button></div>
+<textarea id="text" aria-label="配音文稿" maxlength="1000" placeholder="在这里写下你想听的内容…" spellcheck="false">听，这段声音来自我的浏览器。加载完成后，就算断开网络，它也能把文字读出来。</textarea>
+<div class="row examples"><div><span>试一试</span><button data-s="0">多音字</button><button data-s="1">数字</button><button data-s="2">旁白</button></div><small id="count"></small></div>
+</section>
+<section class="settings">
+<div class="row"><h2><svg><use href="#wave"/></svg>声音设置</h2><small>普通话</small></div>
+<div id="voices" role="group" aria-label="选择音色"></div>
+<div class="row"><label for="speed">语速</label><button id="speedReset" title="恢复原速">1.00 ×</button></div>
+<input type="range" id="speed" min="0.7" max="1.4" step="0.05" value="1">
+<div class="row check"><label for="fix">多音字纠音</label><input type="checkbox" id="fix" checked></div>
+<div id="hint">首次生成约下载 65 MB，可复用缓存</div><button id="synth" disabled><svg><use href="#wave"/></svg><span>生成配音</span></button>
+</section>
+</div>
+<section class="deck">
+<div class="row top"><div><strong id="take">配音试听</strong><small id="desc">24 kHz　/　单声道　/　WAV</small></div><a id="save" aria-disabled="true"><svg><use href="#down"/></svg>下载 WAV</a></div>
+<div class="player"><button id="playbtn" aria-label="播放" disabled><svg><use href="#play"/></svg></button><canvas id="bars" role="slider" aria-label="播放进度" aria-valuemin="0" aria-valuenow="0" aria-valuemax="100" tabindex="0"></canvas><div class="time"><span id="pos">00:00</span> / <span id="duration">00:00</span></div></div>
+<div class="progress" hidden><i></i></div><div class="row bottom"><span id="message" role="status">首次生成约需 65 MB 流量，建议使用无线网络。</span><span id="metric"></span></div>
+</section>
+<details id="pronunciation" hidden><summary>查看实际读音</summary><p id="words"></p><p id="phones"></p></details>
+<section id="history" hidden><div class="row"><h2>本次生成</h2><small>关闭页面后清空，请及时下载</small></div><div id="list"></div></section>
+<footer><div><svg><use href="#lock"/></svg>文稿与声音仅在本机处理</div><details><summary>Kokoro 82M　·　模型说明</summary><p>普通话主版 1.0，ONNX 量化权重 92.36 MB。浏览器使用 ONNX Runtime Web 单线程推理。音色取自 hexgrad/Kokoro-82M，模型转换来自 onnx-community。中文前端使用 pinyin-pro 与 Misaki 音素表。</p><p>纠音开关用于“行长、还得还、还钱”等词组。数字和时间会展开，Wi-Fi 读作“无线网络”，AI 读作“诶爱”。其他英文请手动改写。支持常用中文标点，生僻字、符号和多音字请复听确认。</p><p>耗时含文本处理和波形生成，不含模型加载与播放。最近 8 条仅保存在当前页面。首次生成会下载模型和当前音色，缓存可用时自动复用。浏览器可能回收缓存。生成内容仅供合法用途，分享时请标注合成语音。</p><p><a href="licenses.txt" target="_blank" rel="noopener">查看模型来源与开源许可</a></p></details></footer>
+</main><audio id="audio" preload="auto"></audio>
+<script src="app.js"></script></body></html>
