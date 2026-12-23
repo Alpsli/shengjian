@@ -1,5 +1,5 @@
 'use strict';
-importScripts('load.js');
+importScripts('load.js?v=3');
 const digit='零一二三四五六七八九',spell=s=>[...s].map(n=>digit[n]).join('');
 function number(s){
  if(s.length>8||/^0\d/.test(s))return spell(s);
