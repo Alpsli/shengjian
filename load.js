@@ -7,21 +7,45 @@ async function verified(bytes,part){
  const sum=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
  return [...sum].map(n=>n.toString(16).padStart(2,'0')).join('')===part.sha;
 }
-async function readPart(part){
+async function readPart(part,progress){
  const url=new URL('./'+part.file,self.location.href).href;
  let bytes;
  const hit=await cache?.match(url).catch(()=>null);
  if(hit){bytes=await hit.arrayBuffer();if(await verified(bytes,part))return bytes}
- for(let retry=0;retry<3;retry++){
-  const ctl=new AbortController(),deadline=setTimeout(()=>ctl.abort(),90000);
+ bytes=new Uint8Array(part.size);
+ let pos=0;
+ for(let retry=0;retry<4;retry++){
+  const ctl=new AbortController();
+  let deadline;
+  const alive=()=>{clearTimeout(deadline);deadline=setTimeout(()=>ctl.abort(),45000)};
+  alive();
   try{
-   const resp=await fetch(url,{signal:ctl.signal,cache:retry?'reload':'default'});
+   const headers=pos?{Range:'bytes='+pos+'-'}:{};
+   const resp=await fetch(url,{signal:ctl.signal,headers,cache:retry?'reload':'default'});
+   if(resp.status===416)pos=0;
    if(!resp.ok)throw Error('HTTP '+resp.status);
-   bytes=await resp.arrayBuffer();
-   if(!await verified(bytes,part))throw Error('文件校验失败');
+   if(resp.status===200)pos=0;
+   if(resp.status===206&&!resp.headers.get('Content-Range')?.startsWith('bytes '+pos+'-')){
+    pos=0;throw Error('分段位置不匹配')
+   }
+   const reader=resp.body.getReader();
+   alive();
+   for(;;){
+    const {value,done}=await reader.read();
+    if(done)break;
+    alive();
+    if(pos+value.length>part.size){pos=0;throw Error('分片过大')}
+    bytes.set(value,pos);pos+=value.length;progress(pos)
+   }
+   if(pos!==part.size)throw Error('传输中断');
+   if(!await verified(bytes,part)){pos=0;throw Error('文件校验失败')}
    if(cache)try{await cache.put(url,new Response(bytes))}catch{cache=null}
    return bytes
-  }catch(e){if(retry===2)throw Error('资源读取失败，请检查网络后重试。'+e.message)}
+  }catch(e){
+   ctl.abort();clearTimeout(deadline);
+   if(retry===3)throw Error('资源读取失败，请检查网络后重试。'+e.message);
+   await new Promise(resolve=>setTimeout(resolve,800*(retry+1)))
+  }
   finally{clearTimeout(deadline)}
  }
 }
@@ -31,14 +55,20 @@ async function load(names){
   const parts=WEIGHTS[key];result[key]=new Uint8Array(parts.reduce((n,p)=>n+p.raw,0));
   for(const part of parts){queue.push({part,key});total+=part.size}
  }
- const update=()=>status('读取配音资源　'+(done/1e6).toFixed(1)+' / '+(total/1e6).toFixed(1)+' MB',done/total*.92);
+ const active=new Map();let prev=0;
+ const update=(force=true)=>{
+  if(!force&&performance.now()-prev<200)return;
+  prev=performance.now();
+  const current=done+[...active.values()].reduce((a,b)=>a+b,0);
+  status('读取配音资源　'+(current/1e6).toFixed(1)+' / '+(total/1e6).toFixed(1)+' MB',current/total*.92)
+ };
  update();
  async function batch(){
   while(queue.length){
-   const {part,key}=queue.shift(),data=await readPart(part);
+   const {part,key}=queue.shift(),data=await readPart(part,n=>{active.set(part.file,n);update(false)});
    const raw=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
    if(raw.byteLength!==part.raw)throw Error('解压校验失败，请重试');
-   result[key].set(new Uint8Array(raw),part.offset);done+=part.size;update()
+   result[key].set(new Uint8Array(raw),part.offset);active.delete(part.file);done+=part.size;update()
   }
  }
  await Promise.all([batch(),batch(),batch()]);

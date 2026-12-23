@@ -1,4 +1,4 @@
-const CACHE='shengjian-shell-v1';
+const CACHE='shengjian-shell-v2';
 const scope=self.registration.scope;
 const shell=['./','main.css','app.js'];
 const code=['engine.js','load.js','manifest.js','./tokens.json','./index.js','./ort.wasm.min.js','./ort-wasm-simd-threaded.mjs'];
